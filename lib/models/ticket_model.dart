@@ -8,6 +8,7 @@ class TicketModel {
   final String departureTime;
   final String number;
   final String price;
+  bool isBooked;
 
   TicketModel({
     required this.fromCode,
@@ -19,42 +20,33 @@ class TicketModel {
     required this.departureTime,
     required this.number,
     required this.price,
+    this.isBooked = false,
   });
 }
 
-// Sample Mock Data
-List<TicketModel> ticketList = [
+final List<TicketModel> ticketList = [
   TicketModel(
     fromCode: "KUL",
     fromName: "Kuala Lumpur",
     toCode: "HND",
-    toName: "Tokyo",
+    toName: "Tokyo Haneda",
     flyingTime: "7H 15M",
-    date: "1 MAY",
+    date: "12 JUN",
     departureTime: "08:30 AM",
     number: "MH 070",
-    price: "\$340",
+    price: "\$420",
+    isBooked: false,
   ),
   TicketModel(
-    fromCode: "CGK",
-    fromName: "Jakarta",
+    fromCode: "KUL",
+    fromName: "Kuala Lumpur",
     toCode: "SIN",
     toName: "Singapore",
-    flyingTime: "1H 50M",
-    date: "10 MAY",
-    departureTime: "02:15 PM",
-    number: "SQ 951",
-    price: "\$120",
-  ),
-  TicketModel(
-    fromCode: "NYC",
-    fromName: "New York",
-    toCode: "LDN",
-    toName: "London",
-    flyingTime: "6H 40M",
-    date: "22 MAY",
-    departureTime: "09:00 PM",
-    number: "BA 178",
-    price: "\$580",
+    flyingTime: "1H 10M",
+    date: "14 JUN",
+    departureTime: "11:15 AM",
+    number: "AK 703",
+    price: "\$95",
+    isBooked: false,
   ),
 ];
