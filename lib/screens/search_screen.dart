@@ -11,25 +11,49 @@ class SearchScreen extends StatefulWidget {
 }
 
 class _SearchScreenState extends State<SearchScreen> {
-  final TextEditingController _departureController = TextEditingController();
-  final TextEditingController _arrivalController = TextEditingController();
+  Destination _fromDest = popularDestinations[0];
+  Destination _toDest = popularDestinations[5];
   String _tripType = "Round Trip";
 
-  @override
-  void dispose() {
-    _departureController.dispose();
-    _arrivalController.dispose();
-    super.dispose();
-  }
+  void _findAndAddRoute() {
+    if (_fromDest.code == _toDest.code) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please pick two different cities.")),
+      );
+      return;
+    }
 
-  void _quickAddMatchingOrFirst() {
     setState(() {
-      if (ticketList.isNotEmpty) {
-        ticketList.first.isBooked = true;
+      final existing = ticketList.where(
+            (t) => t.fromCode == _fromDest.code && t.toCode == _toDest.code,
+      );
+
+      if (existing.isNotEmpty) {
+        existing.first.isBooked = true;
+      } else {
+        ticketList.add(
+          TicketModel(
+            fromCode: _fromDest.code,
+            fromName: _fromDest.city,
+            toCode: _toDest.code,
+            toName: _toDest.city,
+            flyingTime: _tripType == "Round Trip" ? "5H 20M" : "2H 40M",
+            date: "24 JUN",
+            departureTime: "01:15 PM",
+            number: "AK ${310 + ticketList.length}",
+            price: _tripType == "Round Trip" ? "\$320" : "\$175",
+            isBooked: true,
+          ),
+        );
       }
     });
+
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("Ticket added to Cart!")),
+      SnackBar(
+        content: Text(
+          "$_tripType (${_fromDest.code} -> ${_toDest.code}) added to Cart!",
+        ),
+      ),
     );
   }
 
@@ -77,11 +101,12 @@ class _SearchScreenState extends State<SearchScreen> {
             ),
           ),
           const Gap(20),
-          TextField(
-            controller: _departureController,
+          DropdownButtonFormField<Destination>(
+            value: _fromDest,
+            isExpanded: true,
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.flight_takeoff, color: primaryColor),
-              hintText: "Departure (e.g., KUL)",
+              labelText: "Departure City",
               filled: true,
               fillColor: Colors.white,
               border: OutlineInputBorder(
@@ -89,13 +114,20 @@ class _SearchScreenState extends State<SearchScreen> {
                 borderSide: BorderSide.none,
               ),
             ),
+            items: popularDestinations
+                .map((d) => DropdownMenuItem(value: d, child: Text(d.displayLabel)))
+                .toList(),
+            onChanged: (val) {
+              if (val != null) setState(() => _fromDest = val);
+            },
           ),
           const Gap(12),
-          TextField(
-            controller: _arrivalController,
+          DropdownButtonFormField<Destination>(
+            value: _toDest,
+            isExpanded: true,
             decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.flight_land, color: primaryColor),
-              hintText: "Arrival (e.g., HND)",
+              prefixIcon: const Icon(Icons.flight_land, color: accentColor),
+              labelText: "Arrival City",
               filled: true,
               fillColor: Colors.white,
               border: OutlineInputBorder(
@@ -103,6 +135,12 @@ class _SearchScreenState extends State<SearchScreen> {
                 borderSide: BorderSide.none,
               ),
             ),
+            items: popularDestinations
+                .map((d) => DropdownMenuItem(value: d, child: Text(d.displayLabel)))
+                .toList(),
+            onChanged: (val) {
+              if (val != null) setState(() => _toDest = val);
+            },
           ),
           const Gap(16),
           ElevatedButton(
@@ -114,18 +152,18 @@ class _SearchScreenState extends State<SearchScreen> {
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            onPressed: _quickAddMatchingOrFirst,
-            child: Text("Find & Add $_tripType Ticket"),
+            onPressed: _findAndAddRoute,
+            child: Text("Find & Book $_tripType"),
           ),
           const Gap(24),
-          const Text("Quick Select Flights", style: AppStyles.headLineStyle2),
+          const Text("Popular Routes", style: AppStyles.headLineStyle2),
           const Gap(10),
           ...ticketList.map(
                 (ticket) => Card(
               margin: const EdgeInsets.only(bottom: 10),
               child: ListTile(
-                title: Text("${ticket.fromCode} -> ${ticket.toCode} (${ticket.number})"),
-                subtitle: Text("${ticket.date} • ${ticket.departureTime} • ${ticket.flyingTime}"),
+                title: Text("${ticket.fromName} (${ticket.fromCode}) -> ${ticket.toName} (${ticket.toCode})"),
+                subtitle: Text("${ticket.number} • ${ticket.date} • ${ticket.flyingTime}"),
                 trailing: ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: accentColor,

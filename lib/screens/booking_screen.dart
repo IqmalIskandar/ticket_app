@@ -11,56 +11,58 @@ class BookingScreen extends StatefulWidget {
 }
 
 class _BookingScreenState extends State<BookingScreen> {
-  final TextEditingController _fromController = TextEditingController();
-  final TextEditingController _toController = TextEditingController();
+  Destination _selectedFrom = popularDestinations[0];
+  Destination _selectedTo = popularDestinations[12];
+  String _selectedDate = "22 JUN";
 
-  @override
-  void dispose() {
-    _fromController.dispose();
-    _toController.dispose();
-    super.dispose();
-  }
+  final List<String> _availableDates = [
+    "15 JUN",
+    "18 JUN",
+    "22 JUN",
+    "28 JUN",
+    "04 JUL",
+    "10 JUL",
+  ];
 
   void _bookFlight() {
-    final fromText = _fromController.text.trim();
-    final toText = _toController.text.trim();
-
-    if (fromText.isEmpty || toText.isEmpty) {
+    if (_selectedFrom.code == _selectedTo.code) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter both origin and destination')),
+        const SnackBar(
+          content: Text('Origin and destination cannot be the same city!'),
+        ),
       );
       return;
     }
 
-    final fromCode = fromText.length >= 3
-        ? fromText.substring(0, 3).toUpperCase()
-        : fromText.toUpperCase();
-    final toCode = toText.length >= 3
-        ? toText.substring(0, 3).toUpperCase()
-        : toText.toUpperCase();
+    final isDomestic =
+        _selectedFrom.country == "Malaysia" && _selectedTo.country == "Malaysia";
+    final flightNo = "MH ${100 + ticketList.length * 14}";
+    final duration = isDomestic ? "1H 35M" : "6H 45M";
+    final fare = isDomestic ? "\$85" : "\$460";
 
     setState(() {
       ticketList.add(
         TicketModel(
-          fromCode: fromCode,
-          fromName: fromText,
-          toCode: toCode,
-          toName: toText,
-          flyingTime: "4H 30M",
-          date: "15 JUN",
-          departureTime: "10:00 AM",
-          number: "FL 802",
-          price: "\$250",
+          fromCode: _selectedFrom.code,
+          fromName: _selectedFrom.city,
+          toCode: _selectedTo.code,
+          toName: _selectedTo.city,
+          flyingTime: duration,
+          date: _selectedDate,
+          departureTime: "10:15 AM",
+          number: flightNo,
+          price: fare,
           isBooked: true,
         ),
       );
     });
 
-    _fromController.clear();
-    _toController.clear();
-
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Flight booked and added to Cart!')),
+      SnackBar(
+        content: Text(
+          'Booked ${_selectedFrom.city} (${_selectedFrom.code}) -> ${_selectedTo.city} (${_selectedTo.code})!',
+        ),
+      ),
     );
   }
 
@@ -78,37 +80,83 @@ class _BookingScreenState extends State<BookingScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Gap(20),
-            TextField(
-              controller: _fromController,
+            const Gap(10),
+            const Text("Select Route", style: AppStyles.headLineStyle2),
+            const Gap(16),
+            DropdownButtonFormField<Destination>(
+              value: _selectedFrom,
+              isExpanded: true,
               decoration: InputDecoration(
-                labelText: 'From (City / Airport)',
+                labelText: 'From (City & Country)',
+                prefixIcon: const Icon(Icons.flight_takeoff, color: primaryColor),
                 filled: true,
                 fillColor: Colors.white,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
                 ),
               ),
+              items: popularDestinations.map((dest) {
+                return DropdownMenuItem(
+                  value: dest,
+                  child: Text(dest.displayLabel),
+                );
+              }).toList(),
+              onChanged: (val) {
+                if (val != null) setState(() => _selectedFrom = val);
+              },
             ),
-            const Gap(20),
-            TextField(
-              controller: _toController,
+            const Gap(16),
+            DropdownButtonFormField<Destination>(
+              value: _selectedTo,
+              isExpanded: true,
               decoration: InputDecoration(
-                labelText: 'To (City / Airport)',
+                labelText: 'To (City & Country)',
+                prefixIcon: const Icon(Icons.flight_land, color: accentColor),
                 filled: true,
                 fillColor: Colors.white,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
                 ),
               ),
+              items: popularDestinations.map((dest) {
+                return DropdownMenuItem(
+                  value: dest,
+                  child: Text(dest.displayLabel),
+                );
+              }).toList(),
+              onChanged: (val) {
+                if (val != null) setState(() => _selectedTo = val);
+              },
             ),
-            const Gap(30),
+            const Gap(16),
+            DropdownButtonFormField<String>(
+              value: _selectedDate,
+              decoration: InputDecoration(
+                labelText: 'Departure Date',
+                prefixIcon: const Icon(Icons.calendar_today, color: primaryColor),
+                filled: true,
+                fillColor: Colors.white,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+              items: _availableDates.map((date) {
+                return DropdownMenuItem(value: date, child: Text(date));
+              }).toList(),
+              onChanged: (val) {
+                if (val != null) setState(() => _selectedDate = val);
+              },
+            ),
+            const Gap(28),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: accentColor,
                 padding: const EdgeInsets.symmetric(vertical: 15),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                 ),
               ),
               onPressed: _bookFlight,
