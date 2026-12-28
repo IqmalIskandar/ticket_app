@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "829844619488",
+    "project_id": "ticketapps-2e805",
+    "storage_bucket": "ticketapps-2e805.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:829844619488:android:d7d3870bb27dbcbe3d9085",
+        "android_client_info": {
+          "package_name": "com.example.ticket_app2"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC7-L2UUEJliII6ay0aGByElTLVk5r4bcs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,24 +1,26 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
-import 'screens/bottom_bar.dart';
-import 'utils/app_styles.dart';
 
-void main() {
-  runApp(const MyApp());
+import 'firebase_options.dart';
+import 'screens/bottom_bar.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+  runApp(const TicketApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class TicketApp extends StatelessWidget {
+  const TicketApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return const MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Aeroplane Ticket App',
-      theme: ThemeData(
-        primaryColor: primaryColor,
-        useMaterial3: true,
-      ),
-      home: const BottomBar(),
+      title: 'ticket_app2',
+      home: BottomBar(),
     );
   }
 }

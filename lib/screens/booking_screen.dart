@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import '../models/ticket_model.dart';
+import '../services/firestore_service.dart';
 import '../utils/app_styles.dart';
 
 class BookingScreen extends StatefulWidget {
@@ -11,9 +12,12 @@ class BookingScreen extends StatefulWidget {
 }
 
 class _BookingScreenState extends State<BookingScreen> {
+  final FirestoreService _firestoreService = FirestoreService();
+
   Destination _selectedFrom = popularDestinations[0];
   Destination _selectedTo = popularDestinations[12];
   String _selectedDate = "22 JUN";
+  bool _isSaving = false;
 
   final List<String> _availableDates = [
     "15 JUN",
@@ -24,7 +28,9 @@ class _BookingScreenState extends State<BookingScreen> {
     "10 JUL",
   ];
 
-  void _bookFlight() {
+  Future<void> _bookFlight() async {
+    if (_isSaving) return;
+
     if (_selectedFrom.code == _selectedTo.code) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -39,8 +45,11 @@ class _BookingScreenState extends State<BookingScreen> {
     final flightNo = "MH ${100 + ticketList.length * 14}";
     final duration = isDomestic ? "1H 35M" : "6H 45M";
     final fare = isDomestic ? "\$85" : "\$460";
+    final routeLabel =
+        "${_selectedFrom.city} (${_selectedFrom.code}) -> ${_selectedTo.city} (${_selectedTo.code})";
 
     setState(() {
+      _isSaving = true;
       ticketList.add(
         TicketModel(
           fromCode: _selectedFrom.code,
@@ -57,13 +66,27 @@ class _BookingScreenState extends State<BookingScreen> {
       );
     });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Booked ${_selectedFrom.city} (${_selectedFrom.code}) -> ${_selectedTo.city} (${_selectedTo.code})!',
-        ),
-      ),
-    );
+    try {
+      await _firestoreService.addBooking(
+        route: routeLabel,
+        date: _selectedDate,
+        passengers: 1,
+      );
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Booked $routeLabel!')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Booked locally, Firestore sync failed: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
+    }
   }
 
   @override
@@ -159,10 +182,10 @@ class _BookingScreenState extends State<BookingScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              onPressed: _bookFlight,
-              child: const Text(
-                'Confirm Booking',
-                style: TextStyle(fontSize: 18, color: Colors.white),
+              onPressed: _isSaving ? null : _bookFlight,
+              child: Text(
+                _isSaving ? 'Saving Booking...' : 'Confirm Booking',
+                style: const TextStyle(fontSize: 18, color: Colors.white),
               ),
             ),
           ],
