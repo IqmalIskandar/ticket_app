@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:gap/gap.dart';
-import '../models/ticket_model.dart';
+
+import '../services/auth_service.dart';
 import '../services/firestore_service.dart';
-import '../utils/app_styles.dart';
 
 class BookingScreen extends StatefulWidget {
   const BookingScreen({super.key});
@@ -13,74 +12,43 @@ class BookingScreen extends StatefulWidget {
 
 class _BookingScreenState extends State<BookingScreen> {
   final FirestoreService _firestoreService = FirestoreService();
+  final AuthService _authService = AuthService();
 
-  Destination _selectedFrom = popularDestinations[0];
-  Destination _selectedTo = popularDestinations[12];
-  String _selectedDate = "22 JUN";
-  bool _isSaving = false;
-
-  final List<String> _availableDates = [
-    "15 JUN",
-    "18 JUN",
-    "22 JUN",
-    "28 JUN",
-    "04 JUL",
-    "10 JUL",
+  final List<String> _origins = const [
+    'Kuala Lumpur, Malaysia (KUL)',
   ];
 
-  Future<void> _bookFlight() async {
-    if (_isSaving) return;
+  final List<String> _destinations = const [
+    'Tokyo, Japan (HND)',
+  ];
 
-    if (_selectedFrom.code == _selectedTo.code) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Origin and destination cannot be the same city!'),
-        ),
-      );
-      return;
-    }
+  final List<String> _dates = const [
+    '22 JUN',
+  ];
 
-    final isDomestic =
-        _selectedFrom.country == "Malaysia" && _selectedTo.country == "Malaysia";
-    final flightNo = "MH ${100 + ticketList.length * 14}";
-    final duration = isDomestic ? "1H 35M" : "6H 45M";
-    final fare = isDomestic ? "\$85" : "\$460";
-    final routeLabel =
-        "${_selectedFrom.city} (${_selectedFrom.code}) -> ${_selectedTo.city} (${_selectedTo.code})";
+  String _selectedOrigin = 'Kuala Lumpur, Malaysia (KUL)';
+  String _selectedDestination = 'Tokyo, Japan (HND)';
+  String _selectedDate = '22 JUN';
+  int _passengers = 1;
+  bool _isSaving = false;
 
-    setState(() {
-      _isSaving = true;
-      ticketList.add(
-        TicketModel(
-          fromCode: _selectedFrom.code,
-          fromName: _selectedFrom.city,
-          toCode: _selectedTo.code,
-          toName: _selectedTo.city,
-          flyingTime: duration,
-          date: _selectedDate,
-          departureTime: "10:15 AM",
-          number: flightNo,
-          price: fare,
-          isBooked: true,
-        ),
-      );
-    });
-
+  Future<void> _confirmBooking() async {
+    setState(() => _isSaving = true);
     try {
       await _firestoreService.addBooking(
-        route: routeLabel,
+        route: '$_selectedOrigin -> $_selectedDestination',
         date: _selectedDate,
-        passengers: 1,
+        passengers: _passengers,
       );
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Booked $routeLabel!')),
+        const SnackBar(content: Text('Booking confirmed and saved to Firestore.')),
       );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Booked locally, Firestore sync failed: $e')),
+        SnackBar(content: Text('Firestore sync failed: $e')),
       );
     } finally {
       if (mounted) {
@@ -89,103 +57,109 @@ class _BookingScreenState extends State<BookingScreen> {
     }
   }
 
+  Future<void> _signOut() async {
+    await _authService.signOut();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: bgColor,
       appBar: AppBar(
         title: const Text('Book a Flight'),
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            tooltip: 'Sign out',
+            onPressed: _signOut,
+          ),
+        ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(20.0),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Gap(10),
-            const Text("Select Route", style: AppStyles.headLineStyle2),
-            const Gap(16),
-            DropdownButtonFormField<Destination>(
-              value: _selectedFrom,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: 'From (City & Country)',
-                prefixIcon: const Icon(Icons.flight_takeoff, color: primaryColor),
-                filled: true,
-                fillColor: Colors.white,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-              items: popularDestinations.map((dest) {
-                return DropdownMenuItem(
-                  value: dest,
-                  child: Text(dest.displayLabel),
-                );
-              }).toList(),
-              onChanged: (val) {
-                if (val != null) setState(() => _selectedFrom = val);
-              },
-            ),
-            const Gap(16),
-            DropdownButtonFormField<Destination>(
-              value: _selectedTo,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: 'To (City & Country)',
-                prefixIcon: const Icon(Icons.flight_land, color: accentColor),
-                filled: true,
-                fillColor: Colors.white,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-              items: popularDestinations.map((dest) {
-                return DropdownMenuItem(
-                  value: dest,
-                  child: Text(dest.displayLabel),
-                );
-              }).toList(),
-              onChanged: (val) {
-                if (val != null) setState(() => _selectedTo = val);
-              },
-            ),
-            const Gap(16),
             DropdownButtonFormField<String>(
-              value: _selectedDate,
-              decoration: InputDecoration(
-                labelText: 'Departure Date',
-                prefixIcon: const Icon(Icons.calendar_today, color: primaryColor),
-                filled: true,
-                fillColor: Colors.white,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
+              initialValue: _selectedOrigin,
+              decoration: const InputDecoration(
+                labelText: 'From',
+                border: OutlineInputBorder(),
               ),
-              items: _availableDates.map((date) {
-                return DropdownMenuItem(value: date, child: Text(date));
-              }).toList(),
-              onChanged: (val) {
-                if (val != null) setState(() => _selectedDate = val);
+              items: _origins
+                  .map((city) => DropdownMenuItem(value: city, child: Text(city)))
+                  .toList(),
+              onChanged: (value) {
+                if (value != null) setState(() => _selectedOrigin = value);
               },
             ),
-            const Gap(28),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: accentColor,
-                padding: const EdgeInsets.symmetric(vertical: 15),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: _selectedDestination,
+              decoration: const InputDecoration(
+                labelText: 'To',
+                border: OutlineInputBorder(),
               ),
-              onPressed: _isSaving ? null : _bookFlight,
-              child: Text(
-                _isSaving ? 'Saving Booking...' : 'Confirm Booking',
-                style: const TextStyle(fontSize: 18, color: Colors.white),
+              items: _destinations
+                  .map((city) => DropdownMenuItem(value: city, child: Text(city)))
+                  .toList(),
+              onChanged: (value) {
+                if (value != null) setState(() => _selectedDestination = value);
+              },
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: _selectedDate,
+              decoration: const InputDecoration(
+                labelText: 'Departure Date',
+                border: OutlineInputBorder(),
+              ),
+              items: _dates
+                  .map((date) => DropdownMenuItem(value: date, child: Text(date)))
+                  .toList(),
+              onChanged: (value) {
+                if (value != null) setState(() => _selectedDate = value);
+              },
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Passengers',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+                ),
+                Row(
+                  children: [
+                    IconButton(
+                      onPressed: _passengers > 1
+                          ? () => setState(() => _passengers--)
+                          : null,
+                      icon: const Icon(Icons.remove_circle_outline),
+                    ),
+                    Text(
+                      '$_passengers',
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                    IconButton(
+                      onPressed: () => setState(() => _passengers++),
+                      icon: const Icon(Icons.add_circle_outline),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              height: 48,
+              child: ElevatedButton(
+                onPressed: _isSaving ? null : _confirmBooking,
+                child: _isSaving
+                    ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+                    : const Text('Confirm Booking'),
               ),
             ),
           ],

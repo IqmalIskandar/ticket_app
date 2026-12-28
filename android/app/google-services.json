@@ -12,7 +12,20 @@
           "package_name": "com.example.ticket_app2"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "829844619488-7t5gup5tg6aijkgfobpeqluimbjgumo0.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.ticket_app2",
+            "certificate_hash": "96f273455e8f3d5c22315475b77dbcda0fdd3ec8"
+          }
+        },
+        {
+          "client_id": "829844619488-mtdhhj9i1nii9fu66mbr6sv4dtb7kjad.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyC7-L2UUEJliII6ay0aGByElTLVk5r4bcs"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "829844619488-mtdhhj9i1nii9fu66mbr6sv4dtb7kjad.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "829844619488-c51lqpq9jrts67hc69anreqj7naj817n.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.ticketApp2"
+              }
+            }
+          ]
         }
       }
     }
